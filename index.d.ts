@@ -1,4 +1,10 @@
-import { JavaScriptOptions, Target, TargetLanguage } from 'bare-stow'
+import {
+  JavaScriptOptions,
+  Target,
+  TargetLanguage,
+  TargetProfile,
+  TargetResolveContext
+} from 'bare-stow'
 
 /** The options of the target, given as `targetOptions` to `stow()`. */
 interface ReactNativeOptions {
@@ -14,7 +20,7 @@ interface ReactNativeOptions {
   }
 }
 
-/** The options of the target with defaults applied, as passed to its properties. */
+/** The options of the target with defaults applied, as passed to `resolve()` and `generate()`. */
 interface ReactNativeResolvedOptions {
   ios: { engine: 'v8' | 'javascriptcore' }
   android: { engine: 'v8' | 'quickjs' }
@@ -22,9 +28,12 @@ interface ReactNativeResolvedOptions {
 
 interface ReactNativeTarget extends Target<ReactNativeResolvedOptions> {
   languages: {
-    javascript: TargetLanguage<JavaScriptOptions, ReactNativeResolvedOptions>
+    javascript: TargetLanguage<ReactNativeResolvedOptions, JavaScriptOptions>
   }
   options(given?: ReactNativeOptions): ReactNativeResolvedOptions
+  resolve(
+    context: TargetResolveContext<ReactNativeResolvedOptions>
+  ): Pick<TargetProfile, 'syntax' | 'modules'>
 }
 
 declare const target: ReactNativeTarget

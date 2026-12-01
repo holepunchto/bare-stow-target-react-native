@@ -1,13 +1,7 @@
 exports.name = 'react-native'
 exports.isolation = 'thread'
-exports.linked = true
-exports.linking = 'app'
-exports.offload = false
+exports.linked = 'app'
 exports.format = 'bundle.mjs'
-exports.encoding = 'utf8'
-exports.extension = '.bundle.mjs'
-exports.syntax = syntax
-exports.modules = modules
 exports.hosts = [
   'ios-arm64',
   'ios-arm64-simulator',
@@ -58,31 +52,30 @@ exports.options = function options(given = {}) {
 // The bundle runs on both platforms, so it must suit the engine of each.
 // JavaScriptCore lacks class static blocks until iOS 16.4, past the minimum
 // version of React Native.
-function syntax({ targetOptions }) {
-  const used = usedEngines(targetOptions)
+exports.resolve = function resolve({ options }) {
+  const used = Object.keys(engines).map((platform) => options[platform].engine)
 
+  return {
+    syntax: syntax(used),
+    modules: used.every((engine) => engine === 'v8') ? 'esm' : 'cjs'
+  }
+}
+
+function syntax(used) {
   if (used.includes('javascriptcore')) return 'es2021'
   if (used.includes('quickjs')) return 'es2024'
   return 'esnext'
 }
 
-function modules({ targetOptions }) {
-  return usedEngines(targetOptions).every((engine) => engine === 'v8') ? 'esm' : 'cjs'
-}
-
-function usedEngines(targetOptions) {
-  return Object.keys(engines).map((platform) => targetOptions[platform].engine)
-}
-
 exports.languages = {
   javascript: {
-    options: { module: 'esm' },
+    languageOptions: { module: 'esm' },
     generate: javascript
   }
 }
 
 function javascript(context) {
-  const { bundle, client, resources } = context
+  const { bundle, client, assets } = context
 
   const handle = client
     ? `{ ipc: import('bare-stow-host').IPC; rpc: ReturnType<typeof import(${JSON.stringify(client)}).attach> }`
@@ -97,7 +90,7 @@ export default {
   async start({ timeout, grace, ${client ? 'handlers = () => {}, ' : ''}...opts } = {}) {
     const worklet = new Worklet(opts)
 
-    worklet.start(${JSON.stringify(resources + '.bundle')}, bundle)
+    worklet.start(${JSON.stringify(assets + '.bundle')}, bundle)
 
     const ipc = stow.wrap(worklet.IPC, { kill: () => worklet.terminate(), timeout, grace })
 

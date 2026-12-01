@@ -5,8 +5,8 @@ function snapshot(t, client = null) {
   const { source, types } = target.languages.javascript.generate({
     bundle: './index.bundle.mjs',
     client,
-    resources: 'bare-stow',
-    options: target.languages.javascript.options
+    assets: 'bare-stow',
+    languageOptions: target.languages.javascript.languageOptions
   })
 
   t.snapshot(source, 'harness')
@@ -16,9 +16,9 @@ function snapshot(t, client = null) {
 test('generate', (t) => {
   t.is(target.name, 'react-native')
   t.is(target.isolation, 'thread')
-  t.is(target.linking, 'app')
+  t.is(target.linked, 'app')
   t.is(target.format, 'bundle.mjs')
-  t.alike(target.languages.javascript.options, { module: 'esm' })
+  t.alike(target.languages.javascript.languageOptions, { module: 'esm' })
   snapshot(t)
 })
 
@@ -26,8 +26,8 @@ test('generate declares the packages the harness imports', (t) => {
   const { dependencies } = target.languages.javascript.generate({
     bundle: './index.bundle',
     client: null,
-    resources: 'bare-stow',
-    options: target.languages.javascript.options
+    assets: 'bare-stow',
+    languageOptions: target.languages.javascript.languageOptions
   })
 
   t.alike(dependencies, { 'bare-stow-host': '^0.2.0', 'react-native-bare-kit': '^0.17.1' })
@@ -38,10 +38,10 @@ test('generate with client', (t) => {
 })
 
 test('the bundle suits the engines of both platforms', (t) => {
-  const resolve = (targetOptions) => {
-    targetOptions = target.options(targetOptions)
+  const resolve = (options) => {
+    const { syntax, modules } = target.resolve({ options: target.options(options) })
 
-    return [target.syntax({ targetOptions }), target.modules({ targetOptions })]
+    return [syntax, modules]
   }
 
   t.alike(resolve({}), ['esnext', 'esm'])
